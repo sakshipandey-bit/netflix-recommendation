@@ -8,8 +8,6 @@ This project uses Natural Language Processing (NLP) and machine learning techniq
 
 Users can search for a title and receive five recommendations based on similarities in genres, directors, countries and content type.
 
-# Netflix Content Recommendation System
-
 🔴 **Live Website:** https://netflix-recommendation-bccg.onrender.com
 
 📂 **GitHub Repository:** https://github.com/sakshipandey-bit/netflix-recommendation
