@@ -59,9 +59,13 @@ def recommend(title, number_of_recommendations=5):
 
     for i, score in scores[:number_of_recommendations]:
         results.append({
-            "title": df["title"].iloc[i],
-            "score": round(float(score), 3)
-        })
+    "title": df["title"].iloc[i],
+    "score": round(float(score), 3),
+    "type": df["type"].iloc[i],
+    "year": df["release_year"].iloc[i],
+    "genre": df["listed_in"].iloc[i],
+    "duration": df["duration"].iloc[i]
+})
 
     return results, []
 
