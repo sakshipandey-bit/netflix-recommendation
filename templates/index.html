@@ -1,0 +1,197 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Netflix Recommendation System</title>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background: #141414;
+            color: white;
+            min-height: 100vh;
+        }
+
+        header {
+            padding: 25px 8%;
+            color: #e50914;
+            font-size: 28px;
+            font-weight: bold;
+        }
+
+        .hero {
+            text-align: center;
+            padding: 75px 20px 45px;
+        }
+
+        .hero h1 {
+            font-size: 42px;
+            margin-bottom: 15px;
+        }
+
+        .hero p {
+            color: #b3b3b3;
+            font-size: 17px;
+            margin-bottom: 30px;
+        }
+
+        form {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        input {
+            width: 350px;
+            padding: 16px;
+            border: 1px solid #555;
+            border-radius: 5px;
+            background: #222;
+            color: white;
+            font-size: 16px;
+        }
+
+        button {
+            padding: 16px 25px;
+            background: #e50914;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            font-size: 16px;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background: #b20710;
+        }
+
+        .results {
+            max-width: 1000px;
+            margin: 30px auto;
+            padding: 20px;
+        }
+
+        .results h2 {
+            margin-bottom: 25px;
+        }
+
+        .cards {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 20px;
+        }
+
+        .card {
+            background: #222;
+            padding: 25px 18px;
+            border-radius: 8px;
+            border: 1px solid #333;
+        }
+
+        .card h3 {
+            margin-bottom: 15px;
+        }
+
+        .score {
+            color: #46d369;
+            font-size: 14px;
+        }
+
+        .suggestions {
+            margin-top: 25px;
+            color: #ddd;
+        }
+
+        .suggestions li {
+            margin: 10px 0 10px 20px;
+        }
+
+        footer {
+            text-align: center;
+            padding: 40px;
+            color: #777;
+        }
+
+        @media (max-width: 600px) {
+            .hero h1 {
+                font-size: 30px;
+            }
+
+            input {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <header>NETFLIX</header>
+
+    <section class="hero">
+        <h1>Find Your Next Favourite Watch.</h1>
+
+        <p>
+            Discover movies and shows based on your interests.
+        </p>
+
+        <form method="POST">
+            <input
+                type="text"
+                name="title"
+                placeholder="Enter a Netflix movie or show..."
+                value="{{ searched_title }}"
+                required
+            >
+
+            <button type="submit">Recommend</button>
+        </form>
+    </section>
+
+    <section class="results">
+
+        {% if recommendations %}
+            <h2>Recommended For You</h2>
+
+            <div class="cards">
+                {% for item in recommendations %}
+                    <div class="card">
+                        <h3>{{ item.title }}</h3>
+
+                        <p class="score">
+                            Similarity: {{ item.score }}
+                        </p>
+                    </div>
+                {% endfor %}
+            </div>
+        {% endif %}
+
+        {% if suggestions %}
+            <div class="suggestions">
+                <h2>Title Not Found. Did You Mean?</h2>
+
+                <ul>
+                    {% for suggestion in suggestions %}
+                        <li>{{ suggestion }}</li>
+                    {% endfor %}
+                </ul>
+            </div>
+        {% endif %}
+
+    </section>
+
+    <footer>
+        Netflix Content Recommendation System | Machine Learning Project
+    </footer>
+
+</body>
+</html>
