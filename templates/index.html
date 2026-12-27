@@ -173,6 +173,33 @@
             margin-bottom: 28px;
         }
 
+        /* PERSONALIZED RECOMMENDATIONS */
+
+        .because-you-liked {
+            margin-bottom: 28px;
+        }
+
+        .personalized-label {
+            color: #e50914;
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 2px;
+        }
+
+        .because-you-liked h2 {
+            font-size: 23px;
+            margin-top: 9px;
+            margin-bottom: 7px;
+            color: #fff;
+        }
+
+        .because-you-liked p {
+            color: #999;
+            font-size: 14px;
+        }
+
+        /* CARDS */
+
         .cards {
             display: grid;
             grid-template-columns: repeat(5, minmax(0, 1fr));
@@ -312,9 +339,11 @@
         /* RESPONSIVE */
 
         @media (max-width: 1100px) {
+
             .cards {
                 grid-template-columns: repeat(3, 1fr);
             }
+
         }
 
         @media (max-width: 650px) {
@@ -355,11 +384,17 @@
             .card-content {
                 padding: 12px;
             }
+
+            .because-you-liked h2 {
+                font-size: 19px;
+            }
+
         }
 
     </style>
 
 </head>
+
 
 <body>
 
@@ -374,6 +409,7 @@
         </div>
 
     </nav>
+
 
     <!-- HERO SECTION -->
 
@@ -401,6 +437,7 @@
                     type="text"
                     name="title"
                     placeholder="Enter a movie or TV show..."
+                    value="{{ searched_title or '' }}"
                     autocomplete="off"
                     required
                 >
@@ -415,15 +452,38 @@
 
     </section>
 
+
     <!-- MAIN CONTENT -->
 
     <main class="results">
 
         {% if recommendations %}
 
+            <!-- PERSONALIZED SECTION -->
+
+            <div class="because-you-liked">
+
+                <span class="personalized-label">
+                    MADE FOR YOUR TASTE
+                </span>
+
+                <h2>
+                    Because you liked "{{ searched_title }}"
+                </h2>
+
+                <p>
+                    We think you might enjoy these too.
+                </p>
+
+            </div>
+
+
             <h2 class="section-heading">
                 Recommended For You
             </h2>
+
+
+            <!-- RECOMMENDATION CARDS -->
 
             <div class="cards">
 
@@ -469,7 +529,10 @@
 
             </div>
 
+
         {% elif suggestions %}
+
+            <!-- TITLE SUGGESTIONS -->
 
             <div class="message">
 
@@ -489,7 +552,10 @@
 
             </div>
 
+
         {% elif searched_title %}
+
+            <!-- NO RECOMMENDATIONS -->
 
             <div class="message">
 
@@ -498,7 +564,10 @@
 
             </div>
 
+
         {% else %}
+
+            <!-- TRENDING NOW -->
 
             <h2 class="section-heading">
                 Trending Now
@@ -551,6 +620,7 @@
         {% endif %}
 
     </main>
+
 
     <!-- FOOTER -->
 

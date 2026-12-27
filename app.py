@@ -110,7 +110,7 @@ def recommend(title, number_of_recommendations=5):
     # Get similarity scores
     scores = list(enumerate(cosine_sim[idx]))
 
-    # Exclude the selected title
+    # Exclude selected title
     scores = [
         item for item in scores
         if item[0] != idx
@@ -184,7 +184,7 @@ def get_trending_titles():
         .head(10)
     )
 
-    # Convert NumPy/Pandas values to standard Python values
+    # Convert Pandas values to Python values
     trending = trending.astype(object).where(
         pd.notna(trending),
         None
@@ -210,26 +210,36 @@ def home():
 
             recommendations, suggestions = recommend(title)
 
-            # Store only JSON-serializable values
+            # Store search results
             session["search_result"] = {
+
                 "recommendations": recommendations,
+
                 "suggestions": suggestions,
+
                 "searched_title": str(title)
+
             }
 
             return redirect(url_for("show_results"))
 
         return redirect(url_for("home"))
 
-    # Fresh homepage
-    trending = get_trending_titles()
+    # Clear previous search when returning home
+    session.pop("search_result", None)
 
     return render_template(
         "index.html",
-        trending=trending,
+
+        trending=get_trending_titles(),
+
         recommendations=None,
+
         suggestions=None,
-        searched_title=None
+
+        searched_title="",
+
+        because_you_liked=None
     )
 
 
@@ -240,21 +250,24 @@ def home():
 @app.route("/results")
 def show_results():
 
-    result = session.pop(
-        "search_result",
-        None
-    )
+    # Use get instead of pop so refresh retains results
+    result = session.get("search_result")
 
-    # Refreshing results returns to homepage
     if result is None:
 
         return redirect(url_for("home"))
 
     return render_template(
         "index.html",
+
         recommendations=result["recommendations"],
+
         suggestions=result["suggestions"],
+
         searched_title=result["searched_title"],
+
+        because_you_liked=result["searched_title"],
+
         trending=[]
     )
 
