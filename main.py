@@ -1,55 +1,51 @@
-from sklearn.metrics.pairwise import cosine_similarity
-from sklearn.feature_extraction.text import TfidfVectorizer
-import pandas as pd
-import numpy as np
 
-# Load the Netflix dataset
+import pandas as pd
+from sklearn.feature_extraction.text import TfidfVectorizer
+from sklearn.metrics.pairwise import cosine_similarity
+from difflib import get_close_matches
+
+
+# ==========================================
+# 1. LOAD THE NETFLIX DATASET
+# ==========================================
+
 df = pd.read_csv("netflix_titles.csv")
 
-# Display the first 5 records
-print(df.head())
+print("\nDataset Loaded Successfully!")
+print("Dataset Shape:", df.shape)
 
-# Display dataset information
-print("\nDataset Information:")
-print(df.info())
 
-# Check dataset shape
-print("\nDataset Shape:")
-print(df.shape)
-# Check missing values
-print("\nMissing Values:")
-print(df.isnull().sum())
+# ==========================================
+# 2. EXPLORE THE DATASET
+# ==========================================
 
-# Check duplicate records
-print("\nDuplicate Records:")
-print(df.duplicated().sum())
-
-# Check the number of Movies and TV Shows
 print("\nContent Type Distribution:")
 print(df["type"].value_counts())
 
-# Display titles and their genres
-print("\nTitles and Genres:")
-print(df[["title", "listed_in"]].head(10))
-print("\nMissing Values in Each Column:")
+print("\nMissing Values:")
 print(df.isnull().sum())
 
-print("\nTotal Duplicate Rows:")
-print(df.duplicated().sum())
-# Fill missing genre values
+print("\nDuplicate Rows:", df.duplicated().sum())
+
+
+# ==========================================
+# 3. DATA CLEANING
+# ==========================================
+
 df["listed_in"] = df["listed_in"].fillna("")
-
-# Remove extra spaces
-df["listed_in"] = df["listed_in"].str.strip()
-
-# Display some cleaned genres
-print("\nCleaned Genre Data:")
-print(df[["title", "listed_in"]].head(10))
-# Convert genre text into numerical features
-# Prepare content features
-
 df["director"] = df["director"].fillna("")
 df["country"] = df["country"].fillna("")
+df["type"] = df["type"].fillna("")
+
+# Remove unnecessary spaces
+df["listed_in"] = df["listed_in"].str.strip()
+df["director"] = df["director"].str.strip()
+df["country"] = df["country"].str.strip()
+
+
+# ==========================================
+# 4. FEATURE ENGINEERING
+# ==========================================
 
 df["content_features"] = (
     df["listed_in"] + " " +
@@ -58,61 +54,122 @@ df["content_features"] = (
     df["type"]
 )
 
-# Convert combined features into numerical form
+
+# ==========================================
+# 5. TF-IDF FEATURE EXTRACTION
+# ==========================================
+
 tfidf = TfidfVectorizer(stop_words="english")
 
 tfidf_matrix = tfidf.fit_transform(df["content_features"])
 
-print("\nUpdated TF-IDF Matrix Shape:")
-print(tfidf_matrix.shape)
-
-# Display the shape of the TF-IDF matrix
 print("\nTF-IDF Matrix Shape:")
 print(tfidf_matrix.shape)
-# Calculate similarity between Netflix titles
+
+
+# ==========================================
+# 6. COSINE SIMILARITY
+# ==========================================
+
 cosine_sim = cosine_similarity(tfidf_matrix)
 
 print("\nCosine Similarity Matrix Shape:")
 print(cosine_sim.shape)
-# Create a mapping of titles to their dataset index
-indices = pd.Series(df.index, index=df["title"]).drop_duplicates()
 
 
-# Recommendation function
+# ==========================================
+# 7. TITLE INDEXING
+# ==========================================
+
+indices = pd.Series(
+    df.index,
+    index=df["title"]
+).drop_duplicates()
+
+title_lookup = {
+    name.lower(): index
+    for name, index in indices.items()
+}
+
+title_lookup_display = {
+    name.lower(): name
+    for name in indices.index
+}
+
+
+# ==========================================
+# 8. RECOMMENDATION FUNCTION
+# ==========================================
+
 def recommend(title, number_of_recommendations=5):
+
     title = title.strip().lower()
 
-    title_lookup = {
-        name.lower(): index
-        for name, index in indices.items()
-    }
-
+    # Check whether the title exists
     if title not in title_lookup:
-        print("Title not found:", title)
+
+        print("\nTitle not found:", title)
+
+        # Find similar title names
+        suggestions = get_close_matches(
+            title,
+            title_lookup.keys(),
+            n=3,
+            cutoff=0.5
+        )
+
+        if suggestions:
+            print("\nDid you mean?")
+
+            for suggestion in suggestions:
+                print("-", title_lookup_display[suggestion])
+
+        else:
+            print("No similar titles found.")
+
         return
 
+    # Get the index of the selected title
     idx = title_lookup[title]
 
-    similarity_scores = list(enumerate(cosine_sim[idx]))
+    # Calculate similarity scores
+    similarity_scores = list(
+        enumerate(cosine_sim[idx])
+    )
 
+    # Remove the selected title itself
     similarity_scores = [
         (i, score)
         for i, score in similarity_scores
         if i != idx
     ]
 
-    similarity_scores.sort(key=lambda x: x[1], reverse=True)
+    # Sort by similarity score
+    similarity_scores.sort(
+        key=lambda x: x[1],
+        reverse=True
+    )
 
-    print("\nRecommended titles for:", title)
+    # Select top recommendations
+    top_recommendations = similarity_scores[
+        :number_of_recommendations
+    ]
 
-    for i, score in similarity_scores[:number_of_recommendations]:
-        print(df["title"].iloc[i], "| Similarity Score:", round(score, 3))
+    print("\nRecommended titles for:", title_lookup_display[title])
 
-    
+    for i, score in top_recommendations:
+
+        print(
+            df["title"].iloc[i],
+            "| Similarity Score:",
+            round(score, 3)
+        )
 
 
-# Test the recommendation system
-# User Input
+# ==========================================
+# 9. USER INTERFACE - TERMINAL
+# ==========================================
+
 print("\n" + "=" * 40)
 print("NETFLIX CONTENT RECOMMENDATION SYSTEM")
 print("=" * 40)
