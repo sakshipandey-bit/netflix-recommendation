@@ -1,4 +1,4 @@
-
+import numpy as np
 from flask import (
     Flask,
     render_template,
@@ -50,25 +50,20 @@ df["content_features"] = (
 # 4. TF-IDF VECTORIZATION
 # ==========================================
 
-tfidf = TfidfVectorizer(stop_words="english")
+tfidf = TfidfVectorizer(
+    stop_words="english",
+    dtype=np.float64
+)
 
 tfidf_matrix = tfidf.fit_transform(
     df["content_features"]
 )
 
-
-# ==========================================
-# 5. COSINE SIMILARITY
-# ==========================================
-
-cosine_sim = cosine_similarity(
-    tfidf_matrix,
-    tfidf_matrix
-)
+print("TF-IDF Matrix Shape:", tfidf_matrix.shape)
 
 
 # ==========================================
-# 6. TITLE LOOKUP
+# 5. TITLE LOOKUP
 # ==========================================
 
 title_lookup = {}
@@ -80,7 +75,7 @@ for index, title in enumerate(df["title"]):
 
 
 # ==========================================
-# 7. RECOMMENDATION FUNCTION
+# 6. RECOMMENDATION FUNCTION
 # ==========================================
 
 def recommend(title, number_of_recommendations=5):
@@ -107,18 +102,23 @@ def recommend(title, number_of_recommendations=5):
     # Find selected title index
     idx = title_lookup[title]
 
-    # Get similarity scores
-    scores = list(enumerate(cosine_sim[idx]))
+    # Calculate similarity only for the selected title
+    similarity_scores = cosine_similarity(
+        tfidf_matrix[idx],
+        tfidf_matrix
+    ).flatten()
 
-    # Exclude selected title
+    # Get similarity scores with dataset indices
+    scores = list(enumerate(similarity_scores))
+
+    # Exclude the selected title itself
     scores = [
         item for item in scores
         if item[0] != idx
     ]
 
-    # Sort by similarity
-    scores = sorted(
-        scores,
+    # Sort by similarity score
+    scores.sort(
         key=lambda x: x[1],
         reverse=True
     )
@@ -170,7 +170,7 @@ def recommend(title, number_of_recommendations=5):
 
 
 # ==========================================
-# 8. TRENDING NOW
+# 7. TRENDING NOW
 # ==========================================
 
 def get_trending_titles():
@@ -194,7 +194,7 @@ def get_trending_titles():
 
 
 # ==========================================
-# 9. HOMEPAGE
+# 8. HOMEPAGE
 # ==========================================
 
 @app.route("/", methods=["GET", "POST"])
@@ -210,7 +210,7 @@ def home():
 
             recommendations, suggestions = recommend(title)
 
-            # Store search results
+            # Store search results in session
             session["search_result"] = {
 
                 "recommendations": recommendations,
@@ -244,13 +244,13 @@ def home():
 
 
 # ==========================================
-# 10. SEARCH RESULTS
+# 9. SEARCH RESULTS
 # ==========================================
 
 @app.route("/results")
 def show_results():
 
-    # Use get instead of pop so refresh retains results
+    # Keep search results available on refresh
     result = session.get("search_result")
 
     if result is None:
@@ -273,17 +273,11 @@ def show_results():
 
 
 # ==========================================
-# 11. RUN APPLICATION
+# 10. RUN APPLICATION
 # ==========================================
 
 if __name__ == "__main__":
 
-    app.run(
-        host="127.0.0.1",
-        port=5001,
-        debug=True
-    )
-if __name__ == "__main__":
     app.run(
         host="0.0.0.0",
         port=5001,
