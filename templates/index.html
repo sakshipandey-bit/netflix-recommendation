@@ -1,12 +1,18 @@
 
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
+
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Netflix Recommendation System</title>
+
+    <title>Netflix | Content Recommendation System</title>
+
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 
     <style>
+
         * {
             margin: 0;
             padding: 0;
@@ -14,189 +20,555 @@
         }
 
         body {
-            font-family: Arial, sans-serif;
-            background: #141414;
+            font-family: 'Inter', sans-serif;
+            background: #080808;
             color: white;
-            min-height: 100vh;
+            overflow-x: hidden;
         }
 
-        header {
-            padding: 25px 8%;
-            color: #e50914;
-            font-size: 28px;
-            font-weight: bold;
+        /* NAVIGATION */
+
+        nav {
+            position: absolute;
+            top: 0;
+            width: 100%;
+            padding: 25px 6%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            z-index: 10;
+            background: linear-gradient(to bottom, rgba(0,0,0,.8), transparent);
         }
+
+        .logo {
+            color: #e50914;
+            font-size: 38px;
+            font-weight: 800;
+            letter-spacing: -2px;
+        }
+
+        .nav-label {
+            color: #ddd;
+            font-size: 12px;
+            letter-spacing: 2px;
+        }
+
+        /* HERO */
 
         .hero {
+            min-height: 690px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
             text-align: center;
-            padding: 75px 20px 45px;
+            padding: 140px 20px 90px;
+            position: relative;
+
+            background:
+                radial-gradient(ellipse at 20% 20%, #641b24 0%, transparent 45%),
+                radial-gradient(ellipse at 80% 70%, #391117 0%, transparent 50%),
+                linear-gradient(120deg, #080808, #24090e, #080808);
+        }
+
+        .hero::after {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(to bottom, transparent 55%, #080808);
+        }
+
+        .hero-content {
+            position: relative;
+            z-index: 2;
+            max-width: 850px;
+            width: 100%;
+        }
+
+        .eyebrow {
+            color: #ff4752;
+            letter-spacing: 4px;
+            font-size: 12px;
+            font-weight: 700;
+            margin-bottom: 22px;
         }
 
         .hero h1 {
-            font-size: 42px;
-            margin-bottom: 15px;
+            font-size: clamp(40px, 6vw, 72px);
+            font-weight: 800;
+            line-height: 1.12;
+            margin-bottom: 20px;
         }
 
         .hero p {
-            color: #b3b3b3;
+            color: #ccc;
             font-size: 17px;
-            margin-bottom: 30px;
+            margin-bottom: 38px;
         }
 
-        form {
+        /* SEARCH */
+
+        .search-form {
             display: flex;
-            justify-content: center;
+            max-width: 700px;
+            width: 100%;
+            margin: auto;
             gap: 10px;
-            flex-wrap: wrap;
         }
 
-        input {
-            width: 350px;
-            padding: 16px;
-            border: 1px solid #555;
+        .search-form input {
+            flex: 1;
+            min-width: 0;
+            padding: 20px;
+            border: 1px solid #777;
             border-radius: 5px;
-            background: #222;
+            background: #181818;
             color: white;
             font-size: 16px;
+            outline: none;
         }
 
-        button {
-            padding: 16px 25px;
+        .search-form input:focus {
+            border-color: white;
+        }
+
+        .search-form input::placeholder {
+            color: #aaa;
+        }
+
+        .search-form button {
+            padding: 0 30px;
             background: #e50914;
-            color: white;
             border: none;
             border-radius: 5px;
+            color: white;
             font-size: 16px;
+            font-weight: 700;
             cursor: pointer;
+            transition: .25s;
+            white-space: nowrap;
         }
 
-        button:hover {
-            background: #b20710;
+        .search-form button:hover {
+            background: #b80710;
+            transform: scale(1.02);
         }
+
+        /* RESULTS */
 
         .results {
-            max-width: 1000px;
-            margin: 30px auto;
-            padding: 20px;
+            padding: 10px 5% 70px;
+            margin-top: -35px;
+            position: relative;
+            z-index: 3;
         }
 
-        .results h2 {
-            margin-bottom: 25px;
+        .section-heading {
+            font-size: 27px;
+            margin-bottom: 10px;
+        }
+
+        .section-subtitle {
+            color: #999;
+            font-size: 14px;
+            margin-bottom: 28px;
         }
 
         .cards {
             display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-            gap: 20px;
+            grid-template-columns: repeat(5, minmax(0, 1fr));
+            gap: 18px;
         }
 
         .card {
-            background: #222;
-            padding: 25px 18px;
-            border-radius: 8px;
-            border: 1px solid #333;
+            background: #181818;
+            border: 1px solid #303030;
+            border-radius: 9px;
+            overflow: hidden;
+            transition: .3s;
+            min-width: 0;
         }
 
-        .card h3 {
-            margin-bottom: 15px;
+        .card:hover {
+            transform: translateY(-8px);
+            border-color: #e50914;
+            box-shadow: 0 12px 35px rgba(229,9,20,.15);
         }
 
-        .score {
-            color: #46d369;
-            font-size: 14px;
+        /* POSTER AREAS */
+
+        .poster {
+            height: 190px;
+            display: flex;
+            align-items: end;
+            padding: 18px;
+
+            background:
+                linear-gradient(to top, rgba(0,0,0,.95), transparent),
+                linear-gradient(135deg, #42121b, #171717, #79212b);
         }
 
-        .suggestions {
-            margin-top: 25px;
+        .card:nth-child(2) .poster {
+            background:
+                linear-gradient(to top, rgba(0,0,0,.95), transparent),
+                linear-gradient(135deg, #182c3c, #111, #4b5265);
+        }
+
+        .card:nth-child(3) .poster {
+            background:
+                linear-gradient(to top, rgba(0,0,0,.95), transparent),
+                linear-gradient(135deg, #51401d, #111, #82512c);
+        }
+
+        .card:nth-child(4) .poster {
+            background:
+                linear-gradient(to top, rgba(0,0,0,.95), transparent),
+                linear-gradient(135deg, #23372a, #111, #536b48);
+        }
+
+        .card:nth-child(5) .poster {
+            background:
+                linear-gradient(to top, rgba(0,0,0,.95), transparent),
+                linear-gradient(135deg, #38213f, #111, #75435f);
+        }
+
+        .poster-label {
+            font-size: 11px;
+            letter-spacing: 3px;
+            text-transform: uppercase;
             color: #ddd;
         }
 
-        .suggestions li {
-            margin: 10px 0 10px 20px;
+        .card-content {
+            padding: 17px;
         }
+
+        .card h3 {
+            font-size: 17px;
+            margin-bottom: 12px;
+            overflow-wrap: anywhere;
+        }
+
+        .similarity {
+            display: inline-block;
+            background: #173b29;
+            color: #55dc89;
+            padding: 7px 10px;
+            border-radius: 4px;
+            font-size: 12px;
+            margin-bottom: 14px;
+        }
+
+        .metadata {
+            color: #aaa;
+            font-size: 13px;
+            line-height: 1.8;
+        }
+
+        .genre {
+            color: #ddd;
+            margin-top: 8px;
+        }
+
+        /* MESSAGES */
+
+        .message {
+            padding: 25px;
+            background: #191919;
+            border-left: 4px solid #e50914;
+            border-radius: 5px;
+            margin-top: 20px;
+            color: #ddd;
+        }
+
+        .suggestions {
+            margin-top: 15px;
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .suggestions span {
+            padding: 9px 14px;
+            background: #292929;
+            border-radius: 5px;
+        }
+
+        /* FOOTER */
 
         footer {
+            border-top: 1px solid #292929;
+            padding: 30px;
             text-align: center;
-            padding: 40px;
             color: #777;
+            font-size: 13px;
+            line-height: 1.8;
         }
 
-        @media (max-width: 600px) {
-            .hero h1 {
-                font-size: 30px;
-            }
+        footer strong {
+            color: #e50914;
+            letter-spacing: 1px;
+        }
 
-            input {
-                width: 100%;
+        /* RESPONSIVE */
+
+        @media (max-width: 1100px) {
+            .cards {
+                grid-template-columns: repeat(3, 1fr);
             }
         }
+
+        @media (max-width: 650px) {
+
+            nav {
+                padding: 20px;
+            }
+
+            .logo {
+                font-size: 29px;
+            }
+
+            .nav-label {
+                font-size: 9px;
+            }
+
+            .hero {
+                min-height: 600px;
+            }
+
+            .search-form {
+                flex-direction: column;
+            }
+
+            .search-form button {
+                padding: 17px;
+            }
+
+            .cards {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                gap: 12px;
+            }
+
+            .poster {
+                height: 145px;
+            }
+
+            .card-content {
+                padding: 12px;
+            }
+        }
+
     </style>
+
 </head>
 
 <body>
 
-    <header>NETFLIX</header>
+    <!-- NAVIGATION -->
+
+    <nav>
+
+        <div class="logo">NETFLIX</div>
+
+        <div class="nav-label">
+            CONTENT DISCOVERY ENGINE
+        </div>
+
+    </nav>
+
+    <!-- HERO SECTION -->
 
     <section class="hero">
-        <h1>Find Your Next Favourite Watch.</h1>
 
-        <p>
-            Discover movies and shows based on your interests.
-        </p>
+        <div class="hero-content">
 
-        <form method="POST">
-            <input
-                type="text"
-                name="title"
-                placeholder="Enter a Netflix movie or show..."
-                value="{{ searched_title }}"
-                required
-            >
+            <div class="eyebrow">
+                DISCOVER · EXPLORE · WATCH
+            </div>
 
-            <button type="submit">Recommend</button>
-        </form>
+            <h1>
+                Find Your Next<br>
+                Favourite Watch.
+            </h1>
+
+            <p>
+                Discover movies and shows based on your interests.
+                Powered by intelligent recommendations.
+            </p>
+
+            <form class="search-form" method="POST" action="/">
+
+                <input
+                    type="text"
+                    name="title"
+                    placeholder="Enter a movie or TV show..."
+                    autocomplete="off"
+                    required
+                >
+
+                <button type="submit">
+                    Get Recommendations →
+                </button>
+
+            </form>
+
+        </div>
+
     </section>
 
-    <section class="results">
+    <!-- MAIN CONTENT -->
+
+    <main class="results">
 
         {% if recommendations %}
-            <h2>Recommended For You</h2>
+
+            <h2 class="section-heading">
+                Recommended For You
+            </h2>
 
             <div class="cards">
+
                 {% for item in recommendations %}
-                    <div class="card">
-                        <h3>{{ item.title }}</h3>
 
-                        <p class="score">
-                            Similarity: {{ item.score }}
-                        </p>
-                        <p>{{ item.type }} | {{ item.year }}</p>
+                    <article class="card">
 
-                        <p>{{ item.genre }}</p>
+                        <div class="poster">
 
-                        <p>{{ item.duration }}</p>
-                    </div>
+                            <span class="poster-label">
+                                NETFLIX SELECTION
+                            </span>
+
+                        </div>
+
+                        <div class="card-content">
+
+                            <h3>{{ item.title }}</h3>
+
+                            <span class="similarity">
+                                Similarity: {{ item.score }}
+                            </span>
+
+                            <div class="metadata">
+
+                                {{ item.type }} · {{ item.year }}
+
+                                <div class="genre">
+                                    {{ item.genre }}
+                                </div>
+
+                                <div>
+                                    {{ item.duration }}
+                                </div>
+
+                            </div>
+
+                        </div>
+
+                    </article>
+
                 {% endfor %}
+
             </div>
-        {% endif %}
 
-        {% if suggestions %}
-            <div class="suggestions">
-                <h2>Title Not Found. Did You Mean?</h2>
+        {% elif suggestions %}
 
-                <ul>
+            <div class="message">
+
+                <h2>We couldn't find that title.</h2>
+
+                <p>Did you mean one of these?</p>
+
+                <div class="suggestions">
+
                     {% for suggestion in suggestions %}
-                        <li>{{ suggestion }}</li>
+
+                        <span>{{ suggestion }}</span>
+
                     {% endfor %}
-                </ul>
+
+                </div>
+
             </div>
+
+        {% elif searched_title %}
+
+            <div class="message">
+
+                Sorry, no recommendations were found.
+                Try another movie or show.
+
+            </div>
+
+        {% else %}
+
+            <h2 class="section-heading">
+                Trending Now
+            </h2>
+
+            <p class="section-subtitle">
+                Explore recent titles from our collection.
+            </p>
+
+            <div class="cards">
+
+                {% for item in trending %}
+
+                    <article class="card">
+
+                        <div class="poster">
+
+                            <span class="poster-label">
+                                TRENDING PICK
+                            </span>
+
+                        </div>
+
+                        <div class="card-content">
+
+                            <h3>{{ item.title }}</h3>
+
+                            <div class="metadata">
+
+                                {{ item.type }} · {{ item.release_year }}
+
+                                <div class="genre">
+                                    {{ item.listed_in }}
+                                </div>
+
+                                <div>
+                                    {{ item.duration }}
+                                </div>
+
+                            </div>
+
+                        </div>
+
+                    </article>
+
+                {% endfor %}
+
+            </div>
+
         {% endif %}
 
-    </section>
+    </main>
+
+    <!-- FOOTER -->
 
     <footer>
-        Netflix Content Recommendation System | Machine Learning Project
+
+        <strong>NETFLIX</strong>
+        · Content Recommendation System
+
+        <br>
+
+        Built with Python, Flask and Machine Learning
+
+        <br>
+
+        Unofficial academic demonstration, not affiliated with Netflix.
+
     </footer>
 
 </body>
+
 </html>

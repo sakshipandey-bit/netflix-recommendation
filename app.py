@@ -1,92 +1,272 @@
-from flask import Flask, render_template, request
+
+from flask import (
+    Flask,
+    render_template,
+    request,
+    redirect,
+    url_for,
+    session
+)
+
 import pandas as pd
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.metrics.pairwise import cosine_similarity
 from difflib import get_close_matches
 
+
+# ==========================================
+# 1. FLASK APPLICATION
+# ==========================================
+
 app = Flask(__name__)
 
-# Load dataset
+app.secret_key = "netflix_recommendation_project_key"
+
+
+# ==========================================
+# 2. LOAD DATASET
+# ==========================================
+
 df = pd.read_csv("netflix_titles.csv")
 
-# Clean data
+# Handle missing values
 for column in ["listed_in", "director", "country", "type"]:
-    df[column] = df[column].fillna("").astype(str).str.strip()
+    df[column] = df[column].fillna("")
 
-# Combine features
+
+# ==========================================
+# 3. FEATURE ENGINEERING
+# ==========================================
+
 df["content_features"] = (
     df["listed_in"] + " " +
-    df["director"].str.replace(",", " ", regex=False) + " " +
-    df["country"].str.replace(",", " ", regex=False) + " " +
+    df["director"] + " " +
+    df["country"] + " " +
     df["type"]
 )
 
-# TF-IDF
+
+# ==========================================
+# 4. TF-IDF VECTORIZATION
+# ==========================================
+
 tfidf = TfidfVectorizer(stop_words="english")
-tfidf_matrix = tfidf.fit_transform(df["content_features"])
 
-# Cosine similarity
-cosine_sim = cosine_similarity(tfidf_matrix)
+tfidf_matrix = tfidf.fit_transform(
+    df["content_features"]
+)
 
-# Title lookup
-indices = pd.Series(df.index, index=df["title"]).drop_duplicates()
 
-title_lookup = {
-    name.lower(): index for name, index in indices.items()
-}
+# ==========================================
+# 5. COSINE SIMILARITY
+# ==========================================
 
-title_display = {
-    name.lower(): name for name in indices.index
-}
+cosine_sim = cosine_similarity(
+    tfidf_matrix,
+    tfidf_matrix
+)
 
+
+# ==========================================
+# 6. TITLE LOOKUP
+# ==========================================
+
+title_lookup = {}
+
+for index, title in enumerate(df["title"]):
+
+    if pd.notna(title):
+        title_lookup[str(title).lower()] = index
+
+
+# ==========================================
+# 7. RECOMMENDATION FUNCTION
+# ==========================================
 
 def recommend(title, number_of_recommendations=5):
+
     title = title.strip().lower()
 
+    # Check whether title exists
     if title not in title_lookup:
-        suggestions = get_close_matches(
-            title, title_lookup.keys(), n=3, cutoff=0.5
-        )
-        return [], [title_display[s] for s in suggestions]
 
+        suggestions = get_close_matches(
+            title,
+            list(title_lookup.keys()),
+            n=3,
+            cutoff=0.4
+        )
+
+        suggestions = [
+            str(df["title"].iloc[title_lookup[item]])
+            for item in suggestions
+        ]
+
+        return [], suggestions
+
+    # Find selected title index
     idx = title_lookup[title]
 
+    # Get similarity scores
     scores = list(enumerate(cosine_sim[idx]))
-    scores = [(i, score) for i, score in scores if i != idx]
-    scores.sort(key=lambda x: x[1], reverse=True)
+
+    # Exclude the selected title
+    scores = [
+        item for item in scores
+        if item[0] != idx
+    ]
+
+    # Sort by similarity
+    scores = sorted(
+        scores,
+        key=lambda x: x[1],
+        reverse=True
+    )
+
+    # Select top recommendations
+    top_results = scores[:number_of_recommendations]
 
     results = []
 
-    for i, score in scores[:number_of_recommendations]:
+    for movie_index, score in top_results:
+
+        movie = df.iloc[movie_index]
+
         results.append({
-    "title": df["title"].iloc[i],
-    "score": round(float(score), 3),
-    "type": df["type"].iloc[i],
-    "year": df["release_year"].iloc[i],
-    "genre": df["listed_in"].iloc[i],
-    "duration": df["duration"].iloc[i]
-})
+
+            "title": str(movie["title"]),
+
+            "score": float(round(float(score), 3)),
+
+            "type": str(movie["type"]),
+
+            "year": (
+                int(movie["release_year"])
+                if pd.notna(movie["release_year"])
+                else None
+            ),
+
+            "genre": str(movie["listed_in"]),
+
+            "duration": str(movie["duration"])
+
+        })
+
+    # Evaluation information
+    if results:
+
+        average_score = sum(
+            item["score"] for item in results
+        ) / len(results)
+
+        print("\nRecommendation Evaluation")
+
+        print(
+            "Average Similarity Score:",
+            round(average_score, 3)
+        )
 
     return results, []
 
 
+# ==========================================
+# 8. TRENDING NOW
+# ==========================================
+
+def get_trending_titles():
+
+    trending = (
+        df.sort_values(
+            "release_year",
+            ascending=False
+        )
+        .drop_duplicates(subset="title")
+        .head(10)
+    )
+
+    # Convert NumPy/Pandas values to standard Python values
+    trending = trending.astype(object).where(
+        pd.notna(trending),
+        None
+    )
+
+    return trending.to_dict(orient="records")
+
+
+# ==========================================
+# 9. HOMEPAGE
+# ==========================================
+
 @app.route("/", methods=["GET", "POST"])
 def home():
-    recommendations = []
-    suggestions = []
-    searched_title = ""
 
     if request.method == "POST":
-        searched_title = request.form.get("title", "")
-        recommendations, suggestions = recommend(searched_title)
+
+        title = request.form.get(
+            "title", ""
+        ).strip()
+
+        if title:
+
+            recommendations, suggestions = recommend(title)
+
+            # Store only JSON-serializable values
+            session["search_result"] = {
+                "recommendations": recommendations,
+                "suggestions": suggestions,
+                "searched_title": str(title)
+            }
+
+            return redirect(url_for("show_results"))
+
+        return redirect(url_for("home"))
+
+    # Fresh homepage
+    trending = get_trending_titles()
 
     return render_template(
         "index.html",
-        recommendations=recommendations,
-        suggestions=suggestions,
-        searched_title=searched_title
+        trending=trending,
+        recommendations=None,
+        suggestions=None,
+        searched_title=None
     )
 
 
+# ==========================================
+# 10. SEARCH RESULTS
+# ==========================================
+
+@app.route("/results")
+def show_results():
+
+    result = session.pop(
+        "search_result",
+        None
+    )
+
+    # Refreshing results returns to homepage
+    if result is None:
+
+        return redirect(url_for("home"))
+
+    return render_template(
+        "index.html",
+        recommendations=result["recommendations"],
+        suggestions=result["suggestions"],
+        searched_title=result["searched_title"],
+        trending=[]
+    )
+
+
+# ==========================================
+# 11. RUN APPLICATION
+# ==========================================
+
 if __name__ == "__main__":
-    app.run(debug=True)
+
+    app.run(
+        host="127.0.0.1",
+        port=5001,
+        debug=True
+    )
